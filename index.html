@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RestoRMS — Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+  <body class="page-auth">
+    <main class="auth-container">
+      <section class="auth-card">
+        <header class="auth-header">
+          <div class="brand">
+            <i class="fa-solid fa-burn text-accent fa-2x"></i>
+            <h1>RestoRMS</h1>
+          </div>
+          <p class="muted">Restaurant Management System</p>
+        </header>
+
+        <form id="loginForm" class="login-form">
+          <label class="form-label">
+            <span>Username</span>
+            <input type="text" name="username" placeholder="jdoe" required>
+          </label>
+
+          <label class="form-label">
+            <span>Password</span>
+            <input type="password" name="password" placeholder="••••••••" required>
+          </label>
+
+          <label class="form-label">
+            <span>Role</span>
+            <select name="role">
+              <option>Admin</option>
+              <option>Manager</option>
+              <option>Cashier</option>
+              <option>Kitchen Staff</option>
+            </select>
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Login</button>
+            <a href="dashboard.html" class="btn btn-ghost">Demo (No Auth)</a>
+          </div>
+        </form>
+
+        <footer class="auth-foot muted">Demo users: admin / admin123, manager / pass123</footer>
+      </section>
+
+      <aside class="auth-visual">
+        <div class="visual-content">
+          <h2>Manage your restaurant with style</h2>
+          <p>Orders, tables, menu and billing — all in a clean, modern interface designed for simplicity.</p>
+          <p class="muted small">Responsive layout, dark/light theme, and integrated backend.</p>
+        </div>
+      </aside>
+    </main>
+
+    <script>
+      document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = e.target.username.value;
+        const password = e.target.password.value;
+        const role = e.target.role.value;
+
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password, role })
+          });
+          const data = await res.json();
+          if (res.ok) {
+            localStorage.setItem('user', JSON.stringify(data.user));
+            alert('Login successful! Redirecting to dashboard...');
+            window.location.href = 'dashboard.html';
+          } else {
+            alert('Login failed: ' + data.error);
+          }
+        } catch (err) {
+          alert('Error: ' + err.message);
+        }
+      });
+    </script>
+  </body>
+</html>

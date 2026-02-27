@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RestoRMS — Tables</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+  <body>
+    <input id="theme-toggle" type="checkbox" hidden>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="sidebar-top"><div class="brand small"><i class="fa-solid fa-burn text-accent"></i><span>RestoRMS</span></div></div>
+        <nav class="nav">
+          <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a>
+          <a href="menu.html" class="nav-item"><i class="fa-solid fa-utensils"></i><span>Menu</span></a>
+          <a href="orders.html" class="nav-item"><i class="fa-solid fa-receipt"></i><span>Orders</span></a>
+          <a href="tables.html" class="nav-item active"><i class="fa-solid fa-chair"></i><span>Tables</span></a>
+          <a href="billing.html" class="nav-item"><i class="fa-solid fa-file-invoice-dollar"></i><span>Billing</span></a>
+        </nav>
+        <div class="sidebar-bottom"><label for="theme-toggle" class="theme-switch"><i class="fa-solid fa-circle-half-stroke"></i><span>Theme</span></label></div>
+      </aside>
+
+      <header class="topbar">
+        <div class="topbar-left"><h2>Table Management</h2></div>
+      </header>
+
+      <main class="content">
+        <section class="panel">
+          <h3>Floor Plan</h3>
+          <div class="table-grid" id="tableGrid">
+            <div style="grid-column:1/-1;text-align:center;color:var(--muted-text)">Loading tables...</div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      async function loadTables() {
+        try {
+          const tables = await fetch('/api/tables').then(r => r.json());
+          const grid = document.getElementById('tableGrid');
+          grid.innerHTML = '';
+          tables.forEach(table => {
+            grid.innerHTML += `
+              <article class="table-card ${table.status}">
+                <div class="table-num">${table.table_num}</div>
+                <div class="table-info">Seats: ${table.seating_capacity}</div>
+                <div class="table-info" style="font-size:0.75rem;margin-top:0.5rem;text-transform:uppercase;color:var(--accent)">${table.status}</div>
+              </article>
+            `;
+          });
+        } catch (err) {
+          console.error('Tables load error:', err);
+        }
+      }
+
+      loadTables();
+      setInterval(loadTables, 5000);
+    </script>
+  </body>
+</html>

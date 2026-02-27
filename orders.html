@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RestoRMS — Orders</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+  <body>
+    <input id="theme-toggle" type="checkbox" hidden>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="sidebar-top"><div class="brand small"><i class="fa-solid fa-burn text-accent"></i><span>RestoRMS</span></div></div>
+        <nav class="nav">
+          <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a>
+          <a href="menu.html" class="nav-item"><i class="fa-solid fa-utensils"></i><span>Menu</span></a>
+          <a href="orders.html" class="nav-item active"><i class="fa-solid fa-receipt"></i><span>Orders</span></a>
+          <a href="tables.html" class="nav-item"><i class="fa-solid fa-chair"></i><span>Tables</span></a>
+          <a href="billing.html" class="nav-item"><i class="fa-solid fa-file-invoice-dollar"></i><span>Billing</span></a>
+        </nav>
+        <div class="sidebar-bottom"><label for="theme-toggle" class="theme-switch"><i class="fa-solid fa-circle-half-stroke"></i><span>Theme</span></label></div>
+      </aside>
+
+      <header class="topbar">
+        <div class="topbar-left"><h2>Order Management</h2></div>
+      </header>
+
+      <main class="content">
+        <section class="panel">
+          <h3>Create New Order</h3>
+          <form id="orderForm" class="form-grid">
+            <label class="form-label">
+              <span>Items</span>
+              <input type="text" name="items" placeholder="Ex: Margherita x2, Caesar Salad" required>
+            </label>
+            <label class="form-label">
+              <span>Total</span>
+              <input type="number" step="0.01" name="total" placeholder="0.00" required>
+            </label>
+            <label class="form-label">
+              <span>Table (optional)</span>
+              <input type="number" name="table_id" placeholder="Table number (leave blank for takeaway)">
+            </label>
+            <div class="form-actions full">
+              <button type="submit" class="btn btn-primary">Create Order</button>
+              <button type="reset" class="btn btn-ghost">Reset</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel">
+          <h3>All Orders</h3>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr><th>Order ID</th><th>Table</th><th>Items</th><th>Status</th><th>Total</th><th>Action</th></tr>
+              </thead>
+              <tbody id="ordersBody">
+                <tr><td colspan="6" style="text-align:center;color:var(--muted-text)">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      async function loadOrders() {
+        try {
+          const orders = await fetch('/api/orders').then(r => r.json());
+          const tbody = document.getElementById('ordersBody');
+          tbody.innerHTML = '';
+          orders.forEach(order => {
+            const nextStatus = order.status === 'pending' ? 'preparing' : order.status === 'preparing' ? 'ready' : 'served';
+            tbody.innerHTML += `<tr>
+              <td>#${order.order_num}</td>
+              <td>${order.table_num || 'Takeaway'}</td>
+              <td>${order.items}</td>
+              <td><span class="status status-${order.status}">${order.status}</span></td>
+              <td>$${order.total.toFixed(2)}</td>
+              <td><button onclick="updateOrderStatus(${order.id}, '${nextStatus}')" class="link" style="border:none;background:none;padding:0">→ ${nextStatus}</button></td>
+            </tr>`;
+          });
+        } catch (err) {
+          console.error('Orders load error:', err);
+        }
+      }
+
+      async function updateOrderStatus(id, status) {
+        try {
+          const res = await fetch(`/api/orders/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status })
+          });
+          if (res.ok) {
+            loadOrders();
+          }
+        } catch (err) {
+          console.error('Update error:', err);
+        }
+      }
+
+      document.getElementById('orderForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+          items: e.target.items.value,
+          total: parseFloat(e.target.total.value),
+          table_id: e.target.table_id.value ? parseInt(e.target.table_id.value) : null
+        };
+        try {
+          const res = await fetch('/api/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+          });
+          if (res.ok) {
+            alert('Order created successfully!');
+            e.target.reset();
+            loadOrders();
+          } else {
+            alert('Error creating order');
+          }
+        } catch (err) {
+          alert('Error: ' + err.message);
+        }
+      });
+
+      loadOrders();
+      setInterval(loadOrders, 3000);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RestoRMS — Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+  <body>
+    <input id="theme-toggle" type="checkbox" hidden>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="sidebar-top">
+          <div class="brand small">
+            <i class="fa-solid fa-burn text-accent"></i>
+            <span>RestoRMS</span>
+          </div>
+        </div>
+        <nav class="nav">
+          <a href="dashboard.html" class="nav-item active"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a>
+          <a href="menu.html" class="nav-item"><i class="fa-solid fa-utensils"></i><span>Menu</span></a>
+          <a href="orders.html" class="nav-item"><i class="fa-solid fa-receipt"></i><span>Orders</span></a>
+          <a href="tables.html" class="nav-item"><i class="fa-solid fa-chair"></i><span>Tables</span></a>
+          <a href="billing.html" class="nav-item"><i class="fa-solid fa-file-invoice-dollar"></i><span>Billing</span></a>
+        </nav>
+        <div class="sidebar-bottom">
+          <label for="theme-toggle" class="theme-switch"><i class="fa-solid fa-circle-half-stroke"></i><span>Theme</span></label>
+        </div>
+      </aside>
+
+      <header class="topbar">
+        <div class="topbar-left">
+          <h2>Dashboard</h2>
+        </div>
+        <div class="topbar-right">
+          <div class="profile">
+            <img src="https://i.pravatar.cc/40?img=12" alt="avatar">
+            <div class="profile-info">
+              <div class="name" id="userName">Jordan Lee</div>
+              <div class="role muted" id="userRole">Manager</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="cards">
+          <article class="card">
+            <div class="card-body">
+              <div class="card-icon"><i class="fa-solid fa-box-check fa-lg"></i></div>
+              <div>
+                <h3 class="card-title">Total Orders</h3>
+                <p class="card-metric" id="totalOrders">0</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-body">
+              <div class="card-icon"><i class="fa-solid fa-dollar-sign fa-lg"></i></div>
+              <div>
+                <h3 class="card-title">Revenue (All)</h3>
+                <p class="card-metric" id="totalRevenue">$0</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-body">
+              <div class="card-icon"><i class="fa-solid fa-chair fa-lg"></i></div>
+              <div>
+                <h3 class="card-title">Available Tables</h3>
+                <p class="card-metric" id="availableTables">0</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-body">
+              <div class="card-icon"><i class="fa-solid fa-book-open fa-lg"></i></div>
+              <div>
+                <h3 class="card-title">Menu Items</h3>
+                <p class="card-metric" id="menuCount">0</p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="panel">
+          <h3>Recent Orders</h3>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr><th>Order</th><th>Table</th><th>Items</th><th>Status</th><th>Total</th></tr>
+              </thead>
+              <tbody id="recentOrdersBody">
+                <tr><td colspan="5" style="text-align:center;color:var(--muted-text)">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      async function loadDashboard() {
+        try {
+          const user = JSON.parse(localStorage.getItem('user') || '{}');
+          if (user.name) {
+            document.getElementById('userName').textContent = user.name;
+            document.getElementById('userRole').textContent = user.role;
+          }
+
+          const [orders, tables, menu] = await Promise.all([
+            fetch('/api/orders').then(r => r.json()),
+            fetch('/api/tables').then(r => r.json()),
+            fetch('/api/menu').then(r => r.json())
+          ]);
+
+          const availableTables = tables.filter(t => t.status === 'available').length;
+          const totalRevenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
+
+          document.getElementById('totalOrders').textContent = orders.length;
+          document.getElementById('totalRevenue').textContent = '$' + totalRevenue.toFixed(2);
+          document.getElementById('availableTables').textContent = availableTables;
+          document.getElementById('menuCount').textContent = menu.length;
+
+          const tbody = document.getElementById('recentOrdersBody');
+          tbody.innerHTML = '';
+          orders.slice(0, 5).forEach(order => {
+            tbody.innerHTML += `<tr>
+              <td>#${order.order_num}</td>
+              <td>${order.table_num || 'Takeaway'}</td>
+              <td>${order.items}</td>
+              <td><span class="status status-${order.status}">${order.status}</span></td>
+              <td>$${order.total.toFixed(2)}</td>
+            </tr>`;
+          });
+        } catch (err) {
+          console.error('Dashboard load error:', err);
+        }
+      }
+
+      loadDashboard();
+      setInterval(loadDashboard, 5000);
+    </script>
+  </body>
+</html>
